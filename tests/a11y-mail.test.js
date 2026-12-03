@@ -974,6 +974,36 @@ describe('Collapsible mailbox rail (desktop)', () => {
     expect(showBtn().hidden).toBe(false);
   });
 
+  it('moves focus to the toolbar button when widening hides a focused rail', () => {
+    collapseBtn().click();
+    setViewport(320, 800);
+    mail.applyNarrowShell();
+    showBtn().click();
+    const sent = document.querySelector('#mailboxList [data-mailbox="sent"]');
+    sent.focus();
+    expect(document.activeElement).toBe(sent);
+
+    setViewport(1280, 800);
+    mail.applyNarrowShell();
+
+    expect(rail().hidden).toBe(true);
+    expect(document.activeElement).toBe(showBtn());
+  });
+
+  it('keeps focus outside the rail when widening hides it', () => {
+    collapseBtn().click();
+    setViewport(320, 800);
+    mail.applyNarrowShell();
+    const compose = document.getElementById('toolbarComposeBtn');
+    compose.focus();
+
+    setViewport(1280, 800);
+    mail.applyNarrowShell();
+
+    expect(rail().hidden).toBe(true);
+    expect(document.activeElement).toBe(compose);
+  });
+
   it('starts from the scenario setting unless the learner chose in this tab', () => {
     mail.state.config.ui = { railCollapsed: true };
     expect(mail.readRailCollapsed()).toBe(true);

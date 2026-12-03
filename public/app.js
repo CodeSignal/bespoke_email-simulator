@@ -1108,6 +1108,11 @@ function applyNarrowShell() {
     state.assistantDrawerOpen = false;
   }
 
+  // Widening past the drawer breakpoint can hide a rail that holds focus (the
+  // learner had collapsed it on desktop). Move focus to the button that
+  // brings it back instead of leaving it on a hidden control.
+  const railLosesFocus = railCollapsed && !rail?.hidden && rail?.contains(document.activeElement);
+
   if (rail) {
     if (railOpen) showDrawerHost(rail);
     else if (narrow) hideDrawerHost(rail);
@@ -1163,6 +1168,7 @@ function applyNarrowShell() {
     els.railCollapseBtn.setAttribute('aria-label', t('Hide folders'));
     els.railCollapseBtn.title = t('Hide folders');
   }
+  if (railLosesFocus) focusControl(els.railDrawerBtn);
   if (els.assistantDrawerBtn) {
     els.assistantDrawerBtn.hidden = !narrow || assistantOff;
     els.assistantDrawerBtn.setAttribute('aria-expanded', assistantOpen ? 'true' : 'false');
