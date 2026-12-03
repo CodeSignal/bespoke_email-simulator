@@ -160,6 +160,8 @@ const state = {
   composerHeight: null, // px; null keeps the CSS default
   mailSplit: null,
   railDrawerOpen: false,
+  // Desktop only: the learner hid the mailbox rail to widen the mail column.
+  railCollapsed: false,
   assistantDrawerOpen: false,
 };
 
@@ -174,6 +176,7 @@ const els = {
   railDrawerBtn: document.getElementById('railDrawerBtn'),
   railDrawerBtnLabel: document.getElementById('railDrawerBtnLabel'),
   railDrawerCloseBtn: document.getElementById('railDrawerCloseBtn'),
+  railCollapseBtn: document.getElementById('railCollapseBtn'),
   assistantDrawerBtn: document.getElementById('assistantDrawerBtn'),
   assistantDrawerBtnLabel: document.getElementById('assistantDrawerBtnLabel'),
   assistantDrawerCloseBtn: document.getElementById('assistantDrawerCloseBtn'),
@@ -1044,6 +1047,34 @@ function openAssistantDrawer() {
   focusDrawer(els.assistantPanel);
 }
 
+const RAIL_COLLAPSED_KEY = 'cosmoMail.railCollapsed';
+
+// The learner's choice in this tab wins; otherwise the scenario's ui.railCollapsed.
+function readRailCollapsed() {
+  try {
+    const stored = sessionStorage.getItem(RAIL_COLLAPSED_KEY);
+    if (stored === '1') return true;
+    if (stored === '0') return false;
+  } catch {
+    /* ignore */
+  }
+  return state.config?.ui?.railCollapsed === true;
+}
+
+// Desktop: hide or show the mailbox rail. Focus follows the control that can
+// undo it, so keyboard users are never left on a hidden button.
+function setRailCollapsed(collapsed) {
+  if (isNarrowShell()) return;
+  state.railCollapsed = Boolean(collapsed);
+  try {
+    sessionStorage.setItem(RAIL_COLLAPSED_KEY, state.railCollapsed ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  applyNarrowShell();
+  focusControl(state.railCollapsed ? els.railDrawerBtn : els.railCollapseBtn);
+}
+
 function closeShellDrawers() {
   const wasRail = state.railDrawerOpen;
   const wasAssistant = state.assistantDrawerOpen;
@@ -1069,6 +1100,8 @@ function applyNarrowShell() {
   const divider = splitDivider();
   const railOpen = narrow && Boolean(state.railDrawerOpen);
   const assistantOpen = narrow && Boolean(state.assistantDrawerOpen) && !assistantOff;
+  const railCollapsed = !narrow && Boolean(state.railCollapsed);
+  app?.classList.toggle('is-rail-collapsed', railCollapsed);
 
   if (!narrow) {
     state.railDrawerOpen = false;
@@ -1081,7 +1114,7 @@ function applyNarrowShell() {
     else {
       rail.classList.remove('is-drawer-open');
       setNarrowHidden(rail, false);
-      rail.hidden = false;
+      rail.hidden = railCollapsed;
     }
     setInert(rail, assistantOpen);
   }
@@ -1116,11 +1149,20 @@ function applyNarrowShell() {
   setInert(els.mailMain, railOpen || assistantOpen);
   if (els.shellBackdrop) els.shellBackdrop.hidden = !(railOpen || assistantOpen);
 
+  // Narrow: the toolbar button opens the rail as a drawer. Desktop: it only
+  // shows while the rail is collapsed, and brings the rail back.
   if (els.railDrawerBtn) {
-    els.railDrawerBtn.hidden = !narrow;
+    els.railDrawerBtn.hidden = !(narrow || railCollapsed);
     els.railDrawerBtn.setAttribute('aria-expanded', railOpen ? 'true' : 'false');
+    if (narrow) els.railDrawerBtn.removeAttribute('title');
+    else els.railDrawerBtn.title = t('Show folders');
   }
-  if (els.railDrawerBtnLabel) els.railDrawerBtnLabel.textContent = t('Folders');
+  if (els.railDrawerBtnLabel) els.railDrawerBtnLabel.textContent = narrow ? t('Folders') : t('Show folders');
+  if (els.railCollapseBtn) {
+    els.railCollapseBtn.hidden = narrow;
+    els.railCollapseBtn.setAttribute('aria-label', t('Hide folders'));
+    els.railCollapseBtn.title = t('Hide folders');
+  }
   if (els.assistantDrawerBtn) {
     els.assistantDrawerBtn.hidden = !narrow || assistantOff;
     els.assistantDrawerBtn.setAttribute('aria-expanded', assistantOpen ? 'true' : 'false');
@@ -1140,9 +1182,11 @@ function initShellDrawers() {
   if (initShellDrawers.done) return;
   initShellDrawers.done = true;
   els.railDrawerBtn?.addEventListener('click', () => {
-    if (state.railDrawerOpen) closeShellDrawers();
+    if (!isNarrowShell()) setRailCollapsed(false);
+    else if (state.railDrawerOpen) closeShellDrawers();
     else openRailDrawer();
   });
+  els.railCollapseBtn?.addEventListener('click', () => setRailCollapsed(true));
   els.railDrawerCloseBtn?.addEventListener('click', () => closeShellDrawers());
   els.assistantDrawerBtn?.addEventListener('click', () => {
     if (state.assistantDrawerOpen) closeShellDrawers();
@@ -4485,6 +4529,7 @@ async function boot() {
     state.view = 'list';
 
     applyScenarioChrome();
+    state.railCollapsed = readRailCollapsed();
     initMailSplit();
     initShellDrawers();
     initCoveredFocus();
@@ -4527,6 +4572,7 @@ export function mailAppTestHooks() {
     selectMailbox,
     syncCoveredFocus,
     applyNarrowShell,
+    readRailCollapsed,
     showMailToast,
     applyScenarioChrome,
     formatDate,

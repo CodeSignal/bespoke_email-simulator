@@ -909,6 +909,82 @@ describe('S3 narrow shell reflow', () => {
   });
 });
 
+describe('Collapsible mailbox rail (desktop)', () => {
+  const collapseBtn = () => document.getElementById('railCollapseBtn');
+  const showBtn = () => document.getElementById('railDrawerBtn');
+  const rail = () => document.getElementById('threadRail');
+  const app = () => document.getElementById('mailApp');
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    mail.state.railCollapsed = false;
+    mail.applyNarrowShell();
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+    mail.state.railCollapsed = false;
+    mail.applyNarrowShell();
+  });
+
+  it('hides the rail and moves focus to the toolbar button that brings it back', () => {
+    expect(rail().hidden).toBe(false);
+    expect(showBtn().hidden).toBe(true);
+    expect(collapseBtn().hidden).toBe(false);
+    expect(computeAccessibleName(collapseBtn())).toBe('Hide folders');
+
+    collapseBtn().click();
+
+    expect(app().classList.contains('is-rail-collapsed')).toBe(true);
+    expect(rail().hidden).toBe(true);
+    expect(getComputedStyle(rail()).display).toBe('none');
+    expect(showBtn().hidden).toBe(false);
+    expect(getComputedStyle(showBtn()).display).toBe('inline-flex');
+    expect(computeAccessibleName(showBtn())).toBe('Show folders');
+    expect(showBtn().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(showBtn());
+    expect(sessionStorage.getItem('cosmoMail.railCollapsed')).toBe('1');
+
+    showBtn().click();
+
+    expect(app().classList.contains('is-rail-collapsed')).toBe(false);
+    expect(rail().hidden).toBe(false);
+    expect(showBtn().hidden).toBe(true);
+    expect(document.activeElement).toBe(collapseBtn());
+    expect(sessionStorage.getItem('cosmoMail.railCollapsed')).toBe('0');
+  });
+
+  it('uses the drawer below 960px and restores the collapsed rail on desktop', () => {
+    collapseBtn().click();
+
+    setViewport(320, 800);
+    mail.applyNarrowShell();
+    expect(app().classList.contains('is-rail-collapsed')).toBe(false);
+    expect(collapseBtn().hidden).toBe(true);
+    expect(computeAccessibleName(showBtn())).toBe('Folders');
+    showBtn().click();
+    expect(rail().classList.contains('is-drawer-open')).toBe(true);
+    expect(mail.state.railCollapsed).toBe(true);
+    document.getElementById('railDrawerCloseBtn').click();
+
+    setViewport(1280, 800);
+    mail.applyNarrowShell();
+    expect(app().classList.contains('is-rail-collapsed')).toBe(true);
+    expect(rail().hidden).toBe(true);
+    expect(showBtn().hidden).toBe(false);
+  });
+
+  it('starts from the scenario setting unless the learner chose in this tab', () => {
+    mail.state.config.ui = { railCollapsed: true };
+    expect(mail.readRailCollapsed()).toBe(true);
+    sessionStorage.setItem('cosmoMail.railCollapsed', '0');
+    expect(mail.readRailCollapsed()).toBe(false);
+    sessionStorage.clear();
+    mail.state.config.ui = {};
+    expect(mail.readRailCollapsed()).toBe(false);
+  });
+});
+
 describe('S2 toast auto-dismiss', () => {
   const DISMISS_MS = 8000;
 
