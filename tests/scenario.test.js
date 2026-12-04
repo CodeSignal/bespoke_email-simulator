@@ -58,6 +58,13 @@ describe('validateScenario', () => {
     expect(validateScenario(cfg)).toContain('assistant.attachments must be true or false');
   });
 
+  it('keeps the mailbox rail open by default and rejects a non-boolean ui.railCollapsed', () => {
+    expect(withScenarioDefaults({ id: 'ok' }).ui.railCollapsed).toBe(false);
+    expect(validateScenario(withScenarioDefaults({ id: 'ok', ui: { railCollapsed: true } }))).toEqual([]);
+    const cfg = withScenarioDefaults({ id: 'ok', ui: { railCollapsed: 'yes' } });
+    expect(validateScenario(cfg)).toContain('ui.railCollapsed must be true or false');
+  });
+
   it('flags bad enums and missing id', () => {
     const cfg = withScenarioDefaults({ id: '', primarySkill: 'nope', scenarioType: 'bad' });
     const errors = validateScenario(cfg);

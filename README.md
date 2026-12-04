@@ -167,7 +167,8 @@ shape, relative to the project root.
 | `generation` | `{ model, temperature, thinking, language }` | LLM settings. |
 | `attachments` | `{ enabled, allowedTypes }` | Outbound attachment support (learner can attach files in the composer when enabled). Cosmo and the recipients see only the names of these files. |
 | Seed email `attachments[]` | `{ name, text? }` | Optional on seeded inbound emails. `name` is shown in the UI. Author-provided `text` is readable by Cosmo (Q&A / summarize / extract); omit `text` when contents should stay unknown. Not real file parsing. |
-| `ui` | `{ hideHistory, strings }` | UI overrides + i18n strings. |
+| `ui` | `{ hideHistory, railCollapsed, strings }` | UI overrides + i18n strings. |
+| `ui.railCollapsed` | boolean | Default `false`. Start with the mailbox rail (logo, title, folders) hidden on desktop so the mail column gets its 260px. Learners can show and hide the rail with its button; their choice lasts for the browser tab. |
 
 Relative date tokens in seed strings (resolved once at load): `${today}`,
 `${tomorrow}`, `${yesterday}`, `${next week}`, `${last week}`,

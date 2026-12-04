@@ -85,13 +85,27 @@ body {
   box-shadow: 0 0 0 4px var(--Colors-Base-Primary-700);
 }
 
-/* ── App shell: fixed rail + resizable mail/assistant split ── */
+/* ── App shell: fixed rail (collapsible) + resizable mail/assistant split ── */
 .mail-app {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
   background: var(--Colors-Surface-Container-Base);
+}
+
+/* Desktop: the learner hid the rail, so the mail column takes its width and
+   the toolbar's folders button brings it back. */
+.mail-app.is-rail-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mail-app.is-rail-collapsed > .rail {
+  display: none;
+}
+
+.mail-app.is-rail-collapsed #railDrawerBtn:not([hidden]) {
+  display: inline-flex;
 }
 
 /*
